@@ -23,6 +23,14 @@
 		}
 	],
 	/**
+	 * Rate limiting for POST /v1/logs (Phase 5). namespace_id must be unique in the Cloudflare account.
+	 * Counts are per Cloudflare location (approximate). period must be 10 or 60 seconds.
+	 */
+	"ratelimits": [
+		{ "name": "IP_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+		{ "name": "APP_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 600, "period": 60 } }
+	],
+	/**
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
 	 */

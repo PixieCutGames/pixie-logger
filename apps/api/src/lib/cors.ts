@@ -29,6 +29,7 @@ export function logsCors(): MiddlewareHandler<{ Bindings: CloudflareBindings }> 
 			isOriginAllowed(origin, parseAllowedOrigins(c.env.ALLOWED_ORIGINS)) ? origin : null,
 		allowMethods: ['POST'],
 		allowHeaders: ['Content-Type', 'X-Api-Key'],
+		exposeHeaders: ['Retry-After'],
 		maxAge: 86400,
 	});
 }
