@@ -36,6 +36,8 @@ pnpm keys add-key|revoke-key|disable-app|enable-app …   # run `pnpm keys` for 
 
 **Never touch the live database or deploy.** `deploy`, `db:migrate:remote` and `pnpm keys … --remote` are for the user only.
 
+**Branches:** work merges into `dev`; merging `dev` into `main` is a release (see `docs/specs/phase-5/README.md#releases`). **CI (`.github/workflows/ci.yml`):** every PR runs typecheck, tests, the logger build check and a Worker deploy dry-run. A merge to `main` (or **Run workflow** on `main`) runs the same checks, then deploys with the `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` repository secrets. CI never runs migrations; the user applies them to the live database before merging. Keep the CI commands in sync when adding packages or changing scripts.
+
 ## Architecture
 
 - **`packages/shared`** (`@pixie-logger/shared`): single source of truth for the logging contract: zod v4 schemas, types, `LIMITS`, error codes/`errorResponse`, `validateEvents`, `utf8ByteLength`. It ships **TypeScript source with no build step** (`main` points at `src/index.ts`); consumers bundle it. It must run in Workers, browsers, Capacitor WebViews and React Native (Hermes), so `src/` must not use `TextEncoder`, `Buffer`, `crypto`, `window` or any Node/DOM API (tsconfig is `lib: ["ES2022"]` only).
