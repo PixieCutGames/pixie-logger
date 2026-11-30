@@ -17,7 +17,7 @@ A lightweight logging service for personal apps: a Cloudflare Worker (Hono + D1)
 | 1 | [Contract](phase-1/README.md): event shape, API, shared package | Done |
 | 2 | [Backend ingest](phase-2/README.md): schema, key CLI, `POST /v1/logs`, simple CORS allowlist | Done |
 | 3 | [Client package](phase-3/README.md): core, transport and retry, platform adapters, build, Taqa integration test | Done |
-| 4 | [Read side](phase-4/README.md): Access check in the Worker, `GET /v1/admin/logs` + `GET /v1/admin/apps`, simple HTML viewer at `/admin/`, Cloudflare Access setup | Not started |
+| 4 | [Read side](phase-4/README.md): Access check in the Worker, `GET /v1/admin/logs` + `GET /v1/admin/apps`, simple HTML viewer at `/admin/`, Cloudflare Access setup | Done |
 | 5 | Hardening: rate limiting, 30-day cleanup cron, CI deploy from GitHub, multi-tab queue sharing on web, endpoint path check | Not started |
 | 6 | Reuse: publish/tag the logger package with a README (install, init, log); add the logger to a second app to check the API is truly generic | Not started |
 | 7 | [Admin page](#phase-7-admin-page): everything below | Not started |
