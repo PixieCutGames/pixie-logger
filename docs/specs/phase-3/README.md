@@ -46,7 +46,7 @@ To hand a spec to an agent: *"Implement `docs/specs/phase-3/<file>.tech.md` exac
 
 ## Known limitations
 
-- **Multiple tabs of the same web app share one saved queue** (`pixie-logger:queue`). A new tab restores and sends events another tab is also sending (duplicates), and each tab's save overwrites the other's (lost events). Capacitor and React Native apps aren't affected. To be designed in Phase 5.
+- **Multiple tabs of the same web app share one saved queue** (`pixie-logger:queue`). A new tab restores and sends events another tab is also sending (duplicates), and each tab's save overwrites the other's (lost events). Capacitor and React Native apps aren't affected. **Addressed in [Phase 5, Task 6](../phase-5/06-multi-tab-queue.md)** (per-tab keys plus Web Locks in the web adapter); browsers without the Web Locks API keep this behaviour.
 
 ## Goals
 

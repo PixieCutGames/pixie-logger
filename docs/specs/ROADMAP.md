@@ -9,6 +9,10 @@ A lightweight logging service for personal apps: a Cloudflare Worker (Hono + D1)
 - **Task status lives on the [Logger project board](https://github.com/users/PixieCutGames/projects/5/views/1)**, not in these docs. This file only keeps the phase-level status below.
 - The `- [ ]` checklists in each task's design doc (`NN-name.md`) are a template: the design doc is copied into the task's GitHub issue and ticked off there. They are not updated in the repo.
 
+## Releases
+
+From Phase 5 on: `dev` is where work lands, `main` is what's live. Merging `dev` into `main` (merge commit, not squash) is a release, and CI deploys it; normally once per phase. Each release is tagged `vX.Y.Z` from the root `package.json` (minor per phase, patch for fixes, `1.0.0` planned for Phase 6) and gets GitHub release notes. The logger package has its own version, bumped only when its code changes. Details: [Phase 5 README](phase-5/README.md#releases).
+
 ## Phases
 
 | Phase | Content | Status |
@@ -18,7 +22,7 @@ A lightweight logging service for personal apps: a Cloudflare Worker (Hono + D1)
 | 2 | [Backend ingest](phase-2/README.md): schema, key CLI, `POST /v1/logs`, simple CORS allowlist | Done |
 | 3 | [Client package](phase-3/README.md): core, transport and retry, platform adapters, build, Taqa integration test | Done |
 | 4 | [Read side](phase-4/README.md): Access check in the Worker, `GET /v1/admin/logs` + `GET /v1/admin/apps`, simple HTML viewer at `/admin/`, Cloudflare Access setup | Done |
-| 5 | Hardening: rate limiting, 30-day cleanup cron, CI deploy from GitHub, multi-tab queue sharing on web, endpoint path check | Not started |
+| 5 | [Hardening](phase-5/README.md): CI deploy from GitHub, rate limiting, 30-day cleanup cron, endpoint path warning, per-tab queue on web | Not started |
 | 6 | Reuse: publish/tag the logger package with a README (install, init, log); add the logger to a second app to check the API is truly generic | Not started |
 | 7 | [Admin page](#phase-7-admin-page): everything below | Not started |
 
@@ -36,6 +40,15 @@ Decided before specing (details in the [Phase 4 README](phase-4/README.md)):
 - **Viewer is one plain HTML + JS page** at `/admin/`, no build step. The UI stack is decided in Phase 7.
 
 ## Notes for Phase 5 (hardening)
+
+Resolved in the [Phase 5 specs](phase-5/README.md):
+- **Deploys run from GitHub Actions** on every merge to `main`, after checks pass. Migrations stay manual (applied to the live database before merging).
+- **Rate limiting:** Workers rate limiting binding, 120/min per IP (before the key check) and 600/min per app; `429` with `Retry-After: 60`.
+- **Cleanup:** daily cron at 03:00 UTC deletes logs older than `RETENTION_DAYS` (30) by `received_at`, at most 10,000 rows per run.
+- **Endpoint path:** the logger warns once if `endpoint` doesn't end in `/v1/logs` and keeps sending; the option's meaning is unchanged.
+- **Multi-tab:** per-tab keys plus Web Locks, all inside the web storage adapter; closed tabs' queues are taken over on start.
+
+Original notes:
 
 - **Endpoint path check (client).** Found in the Taqa test: an `endpoint` without `/v1/logs` (just the Worker's base URL) is accepted silently; requests go to `/`, which has no CORS headers, so the browser shows a confusing CORS error. Options: warn (always, like invalid options) when the endpoint doesn't end in `/v1/logs`, or accept a base URL and append the path. Decide which; changing the option's meaning affects every app's config.
 - **Multi-tab queue sharing (web).** All tabs of a web app save to the same `pixie-logger:queue` key, causing duplicate sends and lost events. Options to weigh: per-tab keys with a claim/hand-over on restore, or the Web Locks API so only one tab sends. See [Phase 3 known limitations](phase-3/README.md#known-limitations).

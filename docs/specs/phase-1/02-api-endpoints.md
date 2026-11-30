@@ -9,6 +9,7 @@ Headers: `X-Api-Key: <app write key>`, `Content-Type: application/json`
 ### Validation flow (partial accept)
 
 1. Check the key. Invalid or missing → `401`.
+   - *Phase 5:* before the key check, too many requests from one IP → `429`; right after it, too many requests for the app → `429`. See [Rate limits](#rate-limits-phase-5).
 2. Check body size. Over 512 KB → `413`.
 3. Validate the envelope (`appVersion`, `platform`, `sessionId`, `events` array 1–50). Invalid → `400`, nothing stored.
 4. Validate each event on its own. Valid events are kept; invalid ones are dropped and reported.
@@ -21,7 +22,7 @@ Headers: `X-Api-Key: <app write key>`, `Content-Type: application/json`
 | `400`  | Bad JSON, invalid envelope, or all events invalid |
 | `401`  | Missing or invalid API key                        |
 | `413`  | Body over 512 KB                                  |
-| `429`  | Rate limited (Phase 5)                            |
+| `429`  | Rate limited (per IP or per app), with `Retry-After: 60` |
 | `500`  | Unexpected server error (e.g. database unavailable) |
 
 ### `202` response
@@ -46,6 +47,21 @@ Headers: `X-Api-Key: <app write key>`, `Content-Type: application/json`
 Error codes: `invalid_json`, `invalid_envelope`, `no_valid_events`, `invalid_query`, `unauthorized`, `payload_too_large`, `rate_limited`, `internal_error`.
 
 > `internal_error` (500) was added in Phase 2, Task 2. A client should treat it as temporary and retry the batch later.
+
+### Rate limits (Phase 5)
+
+> **Added in Phase 5** ([Task 3](../phase-5/03-rate-limiting.md)).
+
+- **Per IP:** 120 requests a minute (`CF-Connecting-IP`), checked before the key lookup.
+- **Per app:** 600 requests a minute across all of the app's users, checked after the key lookup.
+- Over a limit → `429` with `{ "error": { "code": "rate_limited", … } }` and `Retry-After: 60` (seconds). The header is exposed to browsers through CORS (`Access-Control-Expose-Headers: Retry-After`). A client keeps the batch and retries after that delay.
+- Limits are approximate (counted per Cloudflare location). Preflight `OPTIONS` requests and `/v1/admin/*` aren't limited.
+
+## Retention (Phase 5)
+
+> **Added in Phase 5** ([Task 4](../phase-5/04-cleanup.md)).
+
+Logs are deleted by a nightly job (03:00 UTC) once their `receivedAt` is older than 30 days (`RETENTION_DAYS` in `wrangler.jsonc`). A large backlog is deleted over several nights (at most 10,000 rows per run).
 
 ## Reading logs (admin only, behind Cloudflare Access)
 
