@@ -724,3 +724,39 @@ describe('retry with backoff (task 2)', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe('endpoint warning', () => {
+  const endpointWarnings = () => warnSpy.mock.calls.filter((c) => String(c[1]).includes('does not end in /v1/logs'));
+
+  it('base URL endpoint warns once (debug off) but the logger still works', async () => {
+    const t = fakeTransport();
+    const logger = make({ endpoint: 'https://x.workers.dev' }, t.transport);
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0]![0]).toBe('[pixie-logger]');
+    expect(String(warnSpy.mock.calls[0]![1])).toContain('does not end in /v1/logs');
+    expect(logger.sessionId).not.toBe('');
+
+    logger.info('kept');
+    await logger.flush();
+    expect(t.names()).toEqual([['kept']]);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('full /v1/logs endpoint does not warn', () => {
+    make({ endpoint: 'https://x.workers.dev/v1/logs' }, fakeTransport().transport);
+    expect(endpointWarnings()).toHaveLength(0);
+  });
+
+  it('is printed with debug off (default)', () => {
+    make({ endpoint: 'https://x.workers.dev/v1' }, fakeTransport().transport);
+    expect(endpointWarnings()).toHaveLength(1);
+  });
+
+  it('invalid options give only the invalid-options warning', () => {
+    make({ endpoint: 'https://x.workers.dev', apiKey: '' }, fakeTransport().transport);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(String(warnSpy.mock.calls[0]![1])).toContain('invalid options');
+    expect(endpointWarnings()).toHaveLength(0);
+  });
+});

@@ -6,7 +6,7 @@ import { makeKeyRedactor } from './sanitize';
 import { randomId } from './session';
 import { createFetchTransport } from './transport';
 import type { Logger, LoggerDeps, LoggerOptions, LogOptions, QueueItem, SendResult } from './types';
-import { isRecord, truncate } from './util';
+import { endpointHasLogsPath, isRecord, truncate } from './util';
 
 const PREFIX = '[pixie-logger]';
 const STORAGE_KEY = 'pixie-logger:queue';
@@ -100,6 +100,11 @@ function createLoggerUnsafe(options: LoggerOptions, deps?: LoggerDeps): Logger {
       'invalid options: endpoint, apiKey, appVersion and platform (web, android or ios) are required; logging is disabled',
     );
     return createNoopLogger();
+  }
+  if (!endpointHasLogsPath(options.endpoint)) {
+    alwaysWarn(
+      `endpoint "${options.endpoint}" does not end in /v1/logs; logs will probably not arrive. Use the full URL of POST /v1/logs.`,
+    );
   }
 
   const now = deps?.now ?? Date.now;
