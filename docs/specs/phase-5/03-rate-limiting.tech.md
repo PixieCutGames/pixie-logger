@@ -135,9 +135,10 @@ Run from the repo root and report the output of each step:
    ```sh
    BODY='{"appVersion":"1.0.0","platform":"web","sessionId":"rl-test","events":[{"level":"info","event":"rl_test","clientTs":"2026-12-01T00:00:00Z"}]}'
    for i in $(seq 1 601); do curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:8787/v1/logs \
-     -H "Content-Type: application/json" -H "X-Api-Key: $KEY" -d "$BODY"; done | sort | uniq -c
+     -H "Content-Type: application/json" -H "X-Api-Key: $KEY" -H "CF-Connecting-IP: 198.51.100.$(( i % 250 + 1 ))" -d "$BODY"; done | sort | uniq -c
    ```
    Expected: `600 202` and `1 429` (if the loop took longer than a minute, a few more 202s are fine; report the counts).
+   Each request uses a different `CF-Connecting-IP` (at most 3 per address), so only the per-app limit applies. Without that header, the per-IP limit (120) fires first.
 7. Headers of a limited response, sent with an allowed origin:
    `curl -si -X POST http://localhost:8787/v1/logs -H "Origin: http://localhost:4200" -H "Content-Type: application/json" -H "X-Api-Key: $KEY" -d "$BODY" | head -20`
    Expected: `429`, `retry-after: 60`, `access-control-expose-headers: Retry-After`, body code `rate_limited`.
