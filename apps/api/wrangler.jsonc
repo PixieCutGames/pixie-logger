@@ -51,7 +51,15 @@
 		"ALLOWED_ORIGINS": "capacitor://localhost,https://localhost,http://localhost,http://localhost:8100,http://localhost:4200,http://localhost:5173",
 		// Cloudflare Access (Phase 4). Filled in by the owner; empty = every /v1/admin/* request is refused.
 		"ACCESS_TEAM_DOMAIN": "https://withered-math-8c2b.cloudflareaccess.com",
-		"ACCESS_AUD": "3669397b96c41f5e14cd3c911b68a3a76d4223def7072b44b7835bdb2ab7af37"
+		"ACCESS_AUD": "3669397b96c41f5e14cd3c911b68a3a76d4223def7072b44b7835bdb2ab7af37",
+		// Logs older than this many days (by received_at) are deleted nightly. 1–3650; invalid = nothing deleted.
+		"RETENTION_DAYS": "30"
+	},
+	/**
+	 * Cron triggers (UTC). 03:00 daily: delete old logs (src/lib/cleanup.ts).
+	 */
+	"triggers": {
+		"crons": ["0 3 * * *"]
 	},
 	/**
 	 * Service Bindings (communicate between multiple Workers)

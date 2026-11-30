@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { CONTRACT_VERSION, errorResponse } from "@pixie-logger/shared";
 import { requireAccess } from "./lib/access";
+import { runCleanup } from "./lib/cleanup";
 import { admin } from "./routes/admin";
 import { ingest } from "./routes/ingest";
 
@@ -22,4 +23,10 @@ app.onError((err, c) => {
   return c.json(errorResponse("internal_error", "Internal error"), 500);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  // Cron trigger (wrangler.jsonc "triggers"): nightly cleanup of old logs.
+  scheduled(_controller, env, ctx) {
+    ctx.waitUntil(runCleanup(env));
+  },
+} satisfies ExportedHandler<CloudflareBindings>;
